@@ -1,20 +1,32 @@
+![NotePeek — Apple Notes, one click from your menu bar](docs/banner.png)
+
 # NotePeek
 
-**Apple Notes from your Mac menu bar.** Find a note by title, star the ones you use every day, or jot down a thought without switching windows. Notes stay in your existing Apple Notes account.
+Keep a checklist above your browser, take notes during a call, or open a favorite without switching windows. NotePeek edits your existing Apple Notes.
 
-![Creating a Sunday hike note, saving it, adding it to Favorites and reopening it in NotePeek](docs/demo.gif)
+![Editing a Sunday hike note in NotePeek and seeing the change reflected in a simulated Apple Notes window](docs/demo.gif)
 
-*Demo recorded with the NotePeek editor, a simulated menu bar and fictional notes.*
+*The demo uses the real NotePeek editor with fictional data and a simulated Apple Notes window. Timing is illustrative. On one Mac the local write and readback took about 0.64 seconds after the 0.65-second autosave pause. iCloud delivery and screen redraw times vary.*
+
+## Floating notes
+
+Click the arrow beside a timestamp or right-click a note and choose **Float Note**. Drag the window by its Mac title bar. Resize it, pin it above other apps, collapse it, or pick a color. Click its yellow dock icon in the menu to return it. **Dock All** appears when multiple notes are floating. Window placement, color and pin settings are local to this Mac.
+
+<p><img src="docs/light.png" alt="Light menu" width="32%"> <img src="docs/dark.png" alt="Dark menu" width="32%"> <img src="docs/floating.png" alt="Floating note editor" width="32%"></p>
 
 ## Getting started
 
-This is an early source release (v0.3). Build it locally using the [build instructions](#build). There is no notarized download. Start with a disposable note. Edits and deletions affect your real Notes account and synced devices.
+This is an early source release (v0.4). Build it locally using the [build instructions](#build). There is no notarized download. Start with a disposable note. Edits and deletions affect your real Notes account and synced devices.
 
 ## Use
 
 Open NotePeek from the build folder or drag it into Applications and launch it there, then click the note symbol in the menu bar. Allow Automation control of Notes if prompted. You can revisit this in System Settings → Privacy & Security → Automation. The app has no Dock window. Reopening NotePeek from Finder also opens the panel.
 
 Search **titles**, choose a recent note or browse folders. Use the star to favorite a note. New notes go to the default Notes account and folder. Select body text and click **Aa** to format it. Pin the toolbar for persistent access. Settings includes appearance, recent note count, timestamps and optional launch at login. Right-click the menu bar icon to quit.
+
+Drag favorites to reorder them. In Settings, choose a menu bar icon and customize the in-app New Note (⌘N) and Float/Dock (⌘D) shortcuts. These work only within NotePeek.
+
+Type `[]` followed by a space to start a checkbox. Click a leading ☐ or ☑ to toggle it. These are portable text symbols in Apple Notes. Use the checklist button at the start of a line, or type `-`, `1.`, `#` or `##` followed by a space for lists and headings.
 
 ## Save and recovery
 
@@ -27,7 +39,7 @@ Deletion requires confirmation and affects the original note on synced devices. 
 - Apple Notes exposes HTML through automation. Notes can normalize fonts, highlights and lists. Unsupported markup, attachments and shared notes are routed to Apple Notes. Locked notes are excluded. The HTML interface may not expose every special feature, so edit important checklists, collaboration content and complex documents in Notes itself.
 - Saves compare the last known HTML with the current note before writing. This is not an atomic lock. Avoid simultaneous edits in multiple apps.
 - Large accounts and folder enumeration can take time. Recent titles refresh on reopening the home panel or through Settings. An open editor retains its working copy.
-- No network service, analytics or separate on-disk library. Settings and favorite identifiers use UserDefaults. Apple Notes handles account sync. The local app uses ad hoc signing and is not sandboxed or notarized. Rebuilding can trigger a new Automation prompt.
+- No analytics or separate on-disk library. Optional GitHub update checks request the latest published release at launch at most once a day, or manually from Settings. They send no notes and never install software. Settings and favorite identifiers use UserDefaults. Apple Notes handles account sync. The local app uses ad hoc signing and is not sandboxed or notarized. Rebuilding can trigger a new Automation prompt.
 
 ## Build
 
@@ -39,6 +51,10 @@ Clone this repository and run these commands from the project directory.
     open "$TMPDIR/NotePeek-build/NotePeek.app"
 
 Quit any running instance before installing a replacement. The build produces a single-architecture app. No Apple Developer account or third-party runtime dependency is required.
+
+## Packaging
+
+Run `./package.sh` for a local DMG under `$TMPDIR/NotePeek-build`. For public distribution set `DEVELOPER_ID` to your Developer ID Application signing identity and `NOTARY_PROFILE` to a configured notarytool keychain profile. This optional signing and notarization path still needs verification with distribution credentials.
 
 ## Source and tests
 

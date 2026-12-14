@@ -36,11 +36,144 @@ func request(_ req: Object) throws -> Any {
 }
 
 final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithReply,
-  WKNavigationDelegate, NSPopoverDelegate
+  WKNavigationDelegate, NSPopoverDelegate, NSWindowDelegate
 {
   let pop = NSPopover()
   let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
   var web: WKWebView!
+  var panels: [String: NSWindow] = [:]
+  var closing = Set<String>()
+  var defaults: UserDefaults { .standard }
+  func createWeb() -> WKWebView {
+    let cfg = WKWebViewConfiguration()
+    cfg.websiteDataStore = .nonPersistent()
+    cfg.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "notes")
+    let view = WKWebView(frame: NSRect(x: 0, y: 0, width: 366, height: 390), configuration: cfg)
+    view.navigationDelegate = self
+    return view
+  }
+  func notify() {
+    web.callAsyncJavaScript(
+      "window.setFloating(ids)", arguments: ["ids": Array(panels.keys)], in: nil, in: .page
+    ) { _ in }
+  }
+  func focus(_ win: NSWindow) {
+    NSApp.activate(ignoringOtherApps: true)
+    win.makeKeyAndOrderFront(nil)
+    win.makeFirstResponder(win.contentView)
+  }
+  func float(_ id: String) {
+    if let old = panels[id] {
+      focus(old)
+      return
+    }
+    let view = createWeb()
+    let w = NSWindow(
+      contentRect: NSRect(x: 0, y: 0, width: 358, height: 365),
+      styleMask: [.titled, .closable, .resizable, .miniaturizable], backing: .buffered, defer: false
+    )
+    w.isReleasedWhenClosed = false
+    w.contentMinSize = NSSize(width: 325, height: 245)
+    w.title = "NotePeek"
+    w.contentView = view
+    w.center()
+    if !w.setFrameUsingName("NotePeek." + id) {
+      let d = CGFloat(panels.count % 6) * 26
+      w.setFrameOrigin(NSPoint(x: w.frame.minX + d, y: w.frame.minY - d))
+    }
+    if w.frame.height < 180 { w.setContentSize(NSSize(width: 358, height: 365)) }
+    w.setFrameAutosaveName("NotePeek." + id)
+    w.level = (defaults.object(forKey: "pin." + id) as? Bool ?? true) ? .floating : .normal
+    panels[id] = w
+    w.delegate = self
+    let url = resources.appendingPathComponent("index.html")
+    view.loadFileURL(url, allowingReadAccessTo: url)
+    notify()
+    pop.performClose(nil)
+    focus(w)
+  }
+  func windowShouldClose(_ sender: NSWindow) -> Bool {
+    if let id = panels.first(where: { $0.value === sender })?.key { dock(id) }
+    return false
+  }
+  func dock(_ id: String) {
+    guard let w = panels[id], let v = w.contentView as? WKWebView, closing.insert(id).inserted
+    else { return }
+    v.callAsyncJavaScript(
+      "return !window.flush || await window.flush()", arguments: [:], in: nil, in: .page
+    ) { result in
+      self.closing.remove(id)
+      guard case .success(let ok) = result, ok as? Bool == true else {
+        self.focus(w)
+        return
+      }
+      w.delegate = nil
+      w.close()
+      self.panels[id] = nil
+      self.notify()
+    }
+  }
+  var terminating = false, flushed = false
+  func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+    if flushed { return .terminateNow }
+    if terminating { return .terminateCancel }
+    terminating = true
+    let views = [web!] + panels.values.compactMap { $0.contentView as? WKWebView }
+    Task { @MainActor in
+      for view in views {
+        let ok: Bool = await withCheckedContinuation { continuation in
+          view.callAsyncJavaScript(
+            "return !window.flush || await window.flush()", arguments: [:], in: nil, in: .page
+          ) { result in
+            continuation.resume(returning: (try? result.get() as? Bool) == true)
+          }
+        }
+        if !ok {
+          if view === self.web { self.present() } else if let w = view.window { self.focus(w) }
+          self.terminating = false
+          return
+        }
+      }
+      self.flushed = true
+      sender.terminate(nil)
+    }
+    return .terminateCancel
+  }
+  func applyIcon() {
+    let name = defaults.dictionary(forKey: "prefs")?["symbol"] as? String ?? "note.text"
+    item.button?.image = NSImage(systemSymbolName: name, accessibilityDescription: "NotePeek")
+  }
+  func updates(_ automatic: Bool) {
+    guard
+      !automatic
+        || (defaults.dictionary(forKey: "prefs")?["updates"] as? Bool == true
+          && Date().timeIntervalSince1970 - defaults.double(forKey: "lastCheck") > 86400)
+    else { return }
+    URLSession.shared.dataTask(
+      with: URL(string: "https://api.github.com/repos/norsyn/NotePeek/releases/latest")!
+    ) { data, response, _ in
+      let version =
+        (try? JSONSerialization.jsonObject(with: data ?? Data()) as? Object)?["tag_name"] as? String
+      let current = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
+      let newer =
+        version?.trimmingCharacters(in: CharacterSet(charactersIn: "v")).compare(
+          current, options: .numeric) == .orderedDescending
+      DispatchQueue.main.async {
+        self.defaults.set(Date().timeIntervalSince1970, forKey: "lastCheck")
+        guard newer || !automatic else { return }
+        let alert = NSAlert()
+        alert.messageText =
+          newer
+          ? "NotePeek update available"
+          : (version != nil ? "NotePeek is up to date" : "No release information available")
+        alert.addButton(withTitle: "OK")
+        alert.addButton(withTitle: "View releases")
+        if alert.runModal() == .alertSecondButtonReturn {
+          NSWorkspace.shared.open(URL(string: "https://github.com/norsyn/NotePeek/releases")!)
+        }
+      }
+    }.resume()
+  }
   var ready = false
   func applicationDidFinishLaunching(_ note: Notification) {
 
@@ -60,18 +193,18 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
     NSApp.mainMenu = menu
     // Menu-bar apps do not reliably receive WebKit's standard format key equivalents.
     NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-      guard let self, self.pop.isShown, event.window == self.web.window,
-        event.modifierFlags.intersection([.command,.control,.option,.shift]) == .command,
+      guard let self,
+        let target = ([self.web!] + self.panels.values.compactMap { $0.contentView as? WKWebView })
+          .first(where: { $0.window === event.window }),
+        event.modifierFlags.intersection([.command, .control, .option, .shift]) == .command,
         let key = event.charactersIgnoringModifiers?.lowercased(),
-        let command = ["b":"bold","i":"italic","u":"underline"][key] else { return event }
-      if !event.isARepeat {self.web.evaluateJavaScript("window.formatSelection?.('\(command)')")}
+        let command = ["b": "bold", "i": "italic", "u": "underline"][key]
+      else { return event }
+      if !event.isARepeat { target.evaluateJavaScript("window.formatSelection?.('\(command)')") }
       return nil
     }
-    let cfg = WKWebViewConfiguration()
-    cfg.websiteDataStore = .nonPersistent()
-    cfg.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "notes")
-    web = WKWebView(frame: NSRect(x: 0, y: 0, width: 366, height: 390), configuration: cfg)
-    web.navigationDelegate = self
+    web = createWeb()
+    updates(true)
     let vc = NSViewController()
     vc.view = web
     pop.contentViewController = vc
@@ -79,7 +212,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
     pop.delegate = self
     pop.contentSize = web.frame.size
     let b = item.button!
-    b.image = NSImage(systemSymbolName: "note.text", accessibilityDescription: "NotePeek")
+    applyIcon()
     b.toolTip = "NotePeek"
     b.target = self
     b.action = #selector(toggle)
@@ -96,6 +229,18 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
         == resources.appendingPathComponent("index.html").absoluteString ? .allow : .cancel)
   }
   func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+    if webView !== web {
+      if let (id, w) = panels.first(where: { $0.value.contentView === webView }) {
+        webView.callAsyncJavaScript(
+          "await window.startPanel(id,tone,onTop)",
+          arguments: [
+            "id": id, "tone": defaults.string(forKey: "tone." + id) ?? "butter",
+            "onTop": w.level == .floating,
+          ], in: nil, in: .page
+        ) { _ in }
+      }
+      return
+    }
     ready = true
     if CommandLine.arguments.contains("--show") || pop.isShown { present() }
     if CommandLine.arguments.contains("--check") { verify() }
@@ -111,7 +256,10 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
     pop.show(relativeTo: b.bounds, of: b, preferredEdge: .minY)
     web.window?.makeKey()
     web.window?.makeFirstResponder(web)
-    if ready { web.evaluateJavaScript("window.appear()") }
+    if ready {
+      notify()
+      web.evaluateJavaScript("window.appear()")
+    }
   }
   func popoverDidClose(_ notification: Notification) {
     web.evaluateJavaScript("window.flush?.() ; void 0")
@@ -142,9 +290,53 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
       reply(nil, "Invalid action")
       return
     }
+    let panel = panels.first(where: { $0.value.contentView === message.webView })
+    let id = req["id"] as? String ?? ""
     switch op {
+    case "float":
+      if !id.isEmpty { float(id) }
+      reply(true, nil)
+    case "dock":
+      dock(id)
+      reply(true, nil)
+    case "dockAll":
+      for key in Array(panels.keys) { dock(key) }
+      reply(true, nil)
+    case "checkUpdates":
+      updates(false)
+      reply(true, nil)
+    case "pinWindow":
+      if let (key, w) = panel, let pin = req["pin"] as? Bool {
+        w.level = pin ? .floating : .normal
+        defaults.set(pin, forKey: "pin." + key)
+      }
+      reply(true, nil)
+    case "tone":
+      if let (key, _) = panel { defaults.set(req["tone"], forKey: "tone." + key) }
+      reply(true, nil)
+    case "collapse":
+      if let (_, w) = panel {
+        if w.contentMinSize.height > 100 {
+          defaults.set(NSStringFromRect(w.frame), forKey: "expanded." + id)
+          w.contentMinSize = NSSize(width: 325, height: 40)
+          var f = w.frame
+          let h = w.frameRect(forContentRect: NSRect(x: 0, y: 0, width: 335, height: 47)).height
+          f.origin.y = f.maxY - h
+          f.size.height = h
+          w.setFrame(f, display: true, animate: true)
+        } else {
+          let old = NSRectFromString(defaults.string(forKey: "expanded." + id) ?? "")
+          var f = w.frame
+          f.origin.y = f.maxY - old.height
+          f.size.height = old.height
+          w.contentMinSize = NSSize(width: 325, height: 245)
+          w.setFrame(f, display: true, animate: true)
+        }
+      }
+      reply(true, nil)
+
     case "size":
-      if let height = req["height"] as? Int {
+      if panel == nil, let height = req["height"] as? Int {
         let target = NSSize(width: 366, height: CGFloat(min(508, max(160, height))))
         if pop.contentSize != target { pop.contentSize = target }
       }
@@ -152,11 +344,20 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
     case "prefs": reply(UserDefaults.standard.dictionary(forKey: "prefs") ?? [:], nil)
     case "store":
       UserDefaults.standard.set(req["prefs"], forKey: "prefs")
+      applyIcon()
+      for v in [web!] + panels.values.compactMap({ $0.contentView as? WKWebView })
+      where v !== message.webView {
+        v.evaluateJavaScript("window.reloadPrefs?.();void 0")
+      }
       reply(true, nil)
     case "quit":
       reply(true, nil)
       NSApp.terminate(nil)
     case "close":
+      if panel != nil {
+        reply(true, nil)
+        return
+      }
       reply(true, nil)
       pop.performClose(nil)
     case "login":

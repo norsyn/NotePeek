@@ -63,6 +63,10 @@ const { chromium } = require('playwright-core'),
     await p.evaluate(() => window.appear())
     const click = (s) => p.getByText(s, { exact: true }).first().click(),
       act = (s) => p.getByLabel(s, { exact: true }).click()
+    await p.evaluate(() => window.setFloating(['a']))
+    await p.getByLabel('Dock Sample').waitFor()
+    await p.evaluate(() => window.setFloating([]))
+    await p.getByLabel('Float Sample').waitFor()
     await click('Sample')
     assert.equal(await p.locator('.body').innerText(), 'Test')
     await act('Back')
@@ -71,10 +75,17 @@ const { chromium } = require('playwright-core'),
     await p.locator('.body').fill('Gold')
     await p.keyboard.press('Meta+a')
     await act('Formatting')
-    for (const [key,cmd] of [['b','bold'],['i','italic'],['u','underline']]){
- await p.keyboard.press('Meta+'+key)
- assert.equal(await p.evaluate(c=>document.queryCommandState(c),cmd),true)
-}
+    for (const [key, cmd] of [
+      ['b', 'bold'],
+      ['i', 'italic'],
+      ['u', 'underline'],
+    ]) {
+      await p.keyboard.press('Meta+' + key)
+      assert.equal(
+        await p.evaluate((c) => document.queryCommandState(c), cmd),
+        true,
+      )
+    }
     await click('Pin toolbar')
     await act('Advanced formatting')
     await act('Amber text')
@@ -117,6 +128,18 @@ const { chromium } = require('playwright-core'),
     await act('Back')
     await p.getByText('Not saved').waitFor()
     assert.equal(await p.locator('.body').innerText(), 'Unsaved')
+    await p.evaluate(() => (window.broken = false))
+    await p.reload()
+    await p.evaluate(() => window.startPanel('a', 'sage', true))
+    await act('Always on top')
+    await act('Collapse or expand')
+    await act('Collapse or expand')
+    await p.locator('.body').fill('[]')
+    await p.keyboard.press('End')
+    await p.keyboard.press('Space')
+    await p.keyboard.insertText('Lunch')
+    assert.match(await p.locator('.body').innerText(), /☐ Lunch/)
+    await p.evaluate(() => window.flush())
     assert.deepEqual(errors, [])
     console.log('PASS')
   } finally {

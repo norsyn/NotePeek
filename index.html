@@ -603,6 +603,71 @@
           animation: none;
         }
       }
+      #peekMotion .entry {
+        display: flex;
+        align-items: center;
+      }
+      #peekMotion .entry .row {
+        min-width: 0;
+        flex: 1;
+      }
+      #peekMotion .switch[aria-pressed='true'],
+      #peekMotion .panelPin,
+      #peekMotion.panel button[aria-pressed='true'] {
+        background: #ffda76;
+        color: #452d00;
+      }
+      #peekMotion .results .label {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      #peekMotion .label button {
+        padding: 2px 5px;
+        min-height: 20px;
+      }
+      #peekMotion.panel aside {
+        height: 100vh;
+        max-height: none;
+        display: flex;
+        flex-direction: column;
+      }
+      #peekMotion.panel aside > * {
+        flex-shrink: 0;
+      }
+      #peekMotion.panel aside > .body {
+        flex: 1;
+        min-height: 65px;
+        height: auto;
+      }
+      #peekMotion.panel.mini aside > *:not(:first-child) {
+        display: none;
+      }
+      #peekMotion.panel:not([data-tone='system']) {
+        color-scheme: light;
+        --ink: #383120;
+        --dim: #655933;
+        --paper: #fff1b5;
+        color: var(--ink);
+      }
+      #peekMotion.panel[data-tone='sage'] {
+        --paper: #daf2dd;
+      }
+      #peekMotion.panel[data-tone='lavender'] {
+        --paper: #ebe4ff;
+      }
+      #peekMotion.panel small.grow {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      #peekMotion.panel select {
+        padding: 4px;
+      }
+      #peekMotion.panel .flex button {
+        padding: 5px;
+      }
     </style>
   </head>
   <body>
@@ -675,7 +740,100 @@
         })
         observer.observe(p)
         const removed = new Set()
+        let floating = new Set(),
+          panelID = null,
+          always = true,
+          tone = 'butter'
+        function redraw() {
+          if (q('.find')) q('.find input').dispatchEvent(new Event('input'))
+        }
+        window.setFloating = (ids) => {
+          floating = new Set(ids)
+          redraw()
+        }
+        window.reloadPrefs = async () => {
+          prefs = await call('prefs')
+          ;({
+            times = true,
+            pinned = false,
+            limit = 5,
+            theme = 'System',
+          } = prefs)
+          appearance()
+          for (const n of notes) n[4] = favorite(n.id)
+          redraw()
+        }
+        window.startPanel = async (id, color, pin) => {
+          panelID = id
+          always = pin
+          tone = color
+          r.classList.add('panel')
+          r.dataset.tone = color
+          await window.reloadPrefs()
+          const n = Object.assign(['', '', '', '', favorite(id)], { id })
+          notes = [n]
+          await openNote(n)
+        }
+        const floatIcon = (on) => icon(on ? 'dock' : 'float')
+        function route(n) {
+          if (!n) return
+          return call(floating.has(n.id) ? 'dock' : 'float', { id: n.id })
+        }
+        let drag
+        p.addEventListener('dragstart', (e) => {
+          const b = e.target.closest('button[draggable=true]')
+          if (!b) return
+          drag = notes[+b.dataset.act.slice(1)]?.id
+          e.dataTransfer.setData('text/plain', 'NotePeek favorite')
+        })
+        p.addEventListener('dragend', () => (drag = null))
+        p.addEventListener('dragover', (e) => {
+          if (drag && e.target.closest('[draggable=true]')) e.preventDefault()
+        })
+        p.addEventListener('drop', (e) => {
+          const b = e.target.closest('button[draggable=true]')
+          if (!drag || !b) return
+          e.preventDefault()
+          const ids = prefs.favorites,
+            to = ids.indexOf(notes[+b.dataset.act.slice(1)].id)
+          if (to >= 0 && ids.includes(drag)) {
+            ids.splice(ids.indexOf(drag), 1)
+            ids.splice(to, 0, drag)
+            store()
+            redraw()
+          }
+          drag = null
+        })
+        function setupSettings() {
+          const msg = q('.notice')
+          msg.insertAdjacentHTML(
+            'beforebegin',
+            '<label>Menu bar icon<select id="symbol"><option value="note.text">Note</option><option value="square.and.pencil">Pencil</option><option value="book.closed">Book</option></select></label><label>Markdown shortcuts<input type="checkbox" id="markdown"></label><label>Check GitHub daily<input type="checkbox" id="updates"></label><label>New note shortcut<select id="shortcut"><option value="n">⌘N</option><option value="j">⌘J</option><option value="k">⌘K</option><option value="off">Off</option></select></label><label>Float or dock shortcut<select id="detach"><option value="d">⌘D</option><option value="j">⌘J</option><option value="k">⌘K</option><option value="off">Off</option></select></label><button id="check">Check GitHub for updates</button>',
+          )
+          for (const key of [
+            'symbol',
+            'markdown',
+            'shortcut',
+            'detach',
+            'updates',
+          ]) {
+            const el = q('#' + key)
+            if (el.type === 'checkbox')
+              el.checked = prefs[key] ?? key === 'markdown'
+            else if (prefs[key]) el.value = prefs[key]
+            el.onchange = () => {
+              prefs[key] = el.type === 'checkbox' ? el.checked : el.value
+              store()
+            }
+          }
+          q('#check').onclick = () => call('checkUpdates')
+        }
         function afterDelete(n) {
+          if (panelID) {
+            window.flush = null
+            call('dock', { id: panelID })
+            return
+          }
           removed.add(n.id)
           notes = notes.filter((x) => x.id !== n.id)
           if (favorite(n.id)) {
@@ -708,6 +866,16 @@
             if (e.target === dialog && dialog.classList.contains('menu'))
               dialog.close()
           }
+          const action = document.createElement('button')
+          action.innerHTML =
+            floatIcon(floating.has(n.id)) +
+            (floating.has(n.id) ? 'Dock Note' : 'Float Note')
+          action.onclick = () => {
+            dialog.close()
+            route(n)
+          }
+          if (floating.has(n.id)) dialog.querySelector('.del').disabled = true
+          dialog.prepend(action)
           dialog.showModal()
           dialog.style.left =
             Math.max(
@@ -720,7 +888,7 @@
               Math.min(innerHeight - dialog.offsetHeight - 6, ev.clientY),
             ) + 'px'
           enter(dialog, 'translateY(-3px)', 130)
-          dialog.querySelector('button').onclick = () => {
+          dialog.querySelector('.del').onclick = () => {
             dialog.className = ''
             dialog.removeAttribute('style')
             dialog.innerHTML =
@@ -751,6 +919,9 @@
         })
 
         const paths = {
+          float: 'M10 4H4v16h16v-6M13 3h8v8M21 3L11 13',
+          dock: 'M3 3h18v18H3zM3 8h18M12 16v-5m-3 3 3-3 3 3',
+          checklist: 'M3 6l2 2 4-5M12 6h9M3 16l2 2 4-5M12 16h9',
           'chevron-left': 'M15 5l-7 7 7 7',
           search: 'M16 16l5 5M18 10a8 8 0 1 1-16 0a8 8 0 0 1 16 0',
           'sticky-note': 'M4 3h16v12l-6 6H4zM14 21v-6h6M8 8h8M8 12h4',
@@ -959,20 +1130,38 @@
         function rows(ns) {
           return (
             ns
-              .map(
-                (n) =>
-                  '<button class="row ' +
+              .map((n) => {
+                const on = floating.has(n.id),
+                  label = on ? 'Dock' : 'Float',
+                  i = notes.indexOf(n)
+                return (
+                  '<div class="entry"><button class="row ' +
                   (n[4] ? 'star' : '') +
+                  '" draggable="' +
+                  !!n[4] +
                   '" data-act="n' +
-                  notes.indexOf(n) +
+                  i +
                   '">' +
                   icon(n[4] ? 'star' : 'sticky-note') +
                   '<span class="name">' +
                   esc(n[0]) +
                   '</span><small>' +
-                  (n[4] || !times ? '' : n[3]) +
-                  '</small></button>',
-              )
+                  (times ? n[3] : '') +
+                  '</small></button><button class="switch" data-act="w' +
+                  i +
+                  '" aria-pressed="' +
+                  on +
+                  '" title="' +
+                  label +
+                  ' note" aria-label="' +
+                  label +
+                  ' ' +
+                  esc(n[0]).replaceAll('"', '&quot;') +
+                  '">' +
+                  floatIcon(on) +
+                  '</button></div>'
+                )
+              })
               .join('') || '<div class="label">No matching notes</div>'
           )
         }
@@ -992,14 +1181,34 @@
             '</button></div>'
           function filter() {
             let s = q('input').value.trim().toLowerCase(),
-              f = notes.filter((n) => n[4])
+              open = notes.filter((n) => floating.has(n.id)),
+              rest = notes.filter((n) => !floating.has(n.id)),
+              f = rest
+                .filter((n) => n[4])
+                .sort(
+                  (a, b) =>
+                    prefs.favorites.indexOf(a.id) -
+                    prefs.favorites.indexOf(b.id),
+                ),
+              recent = rest.filter((n) => !n[4]).slice(0, limit)
             q('.results').innerHTML = s
               ? rows(notes.filter((n) => n[0].toLowerCase().includes(s)))
-              : (f.length
+              : (open.length
+                  ? '<div class="label">Floating on desktop' +
+                    (open.length > 1
+                      ? '<button data-act="dockAll">Dock All</button>'
+                      : '') +
+                    '</div>' +
+                    rows(open)
+                  : '') +
+                (f.length
                   ? '<div class="label">Favorites</div>' + rows(f)
                   : '') +
-                '<div class="label">Recent</div>' +
-                rows(notes.filter((n) => !n[4]).slice(0, limit))
+                (recent.length
+                  ? '<div class="label">Recent</div>' + rows(recent)
+                  : notes.length
+                    ? ''
+                    : '<div class="label">No notes yet</div>')
           }
           q('input').oninput = filter
           filter()
@@ -1185,6 +1394,10 @@
                 dirty = false
                 problem = false
                 window.flush = null
+                if (panelID) {
+                  call('dock', { id: panelID })
+                  return
+                }
                 refresh()
               }
             }
@@ -1289,18 +1502,156 @@
           external.onclick = async () => {
             if ((await flush()) && n) await call('open', { id: n.id })
           }
-          window.formatSelection = cmd=>{
- if(document.activeElement!==body || !p.contains(body) || !body.isContentEditable)return
- const selection=getSelection()
- if(!selection.rangeCount||!body.contains(selection.anchorNode)||!body.contains(selection.focusNode))return
- range=selection.getRangeAt(0).cloneRange()
- run(cmd)
-}
-body.onkeydown=e=>{
- const cmd=({b:'bold',i:'italic',u:'underline'})[e.key.toLowerCase()]
- if(cmd&&e.metaKey&&!e.altKey&&!e.ctrlKey&&!e.shiftKey){e.preventDefault();window.formatSelection(cmd)}
-}
-body.onpaste = (e) => {
+          const detach = document.createElement('button')
+          detach.innerHTML = floatIcon(panelID)
+          detach.title = detach.ariaLabel = panelID
+            ? 'Dock note'
+            : 'Float in resizable window'
+          detach.className = 'detach'
+          head.insertBefore(detach, head.querySelector('.undock'))
+          detach.onclick = async () => {
+            if (panelID) return call('dock', { id: panelID })
+            if (!(await flush()) || !n) {
+              if (!n) status.textContent = 'Type a title first'
+              return
+            }
+            window.flush = null
+            document.onselectionchange = null
+            p.onpointerdown = null
+            home()
+            await route(n)
+          }
+          if (panelID) {
+            head.querySelector('[data-act=home]').remove()
+            const pin = document.createElement('button'),
+              fold = document.createElement('button'),
+              color = document.createElement('select')
+            pin.title = pin.ariaLabel = 'Always on top'
+            pin.innerHTML = icon('pin')
+            pin.ariaPressed = String(always)
+            pin.onclick = () => {
+              always = !always
+              pin.ariaPressed = String(always)
+              call('pinWindow', { pin: always })
+            }
+            fold.title = fold.ariaLabel = 'Collapse or expand'
+            fold.textContent = '−'
+            fold.onclick = () => {
+              r.classList.toggle('mini')
+              fold.textContent = r.classList.contains('mini') ? '+' : '−'
+              call('collapse', { id: panelID })
+            }
+            color.ariaLabel = 'Note color'
+            for (const t of ['butter', 'sage', 'lavender', 'system'])
+              color.add(new Option(t[0].toUpperCase() + t.slice(1), t))
+            color.value = tone
+            color.onchange = () => {
+              tone = color.value
+              r.dataset.tone = tone
+              call('tone', { tone })
+            }
+            head.prepend(fold, pin)
+            status.after(color)
+            head.querySelector('strong').textContent = title.value || 'NotePeek'
+            title.addEventListener(
+              'input',
+              () =>
+                (head.querySelector('strong').textContent =
+                  title.value || 'NotePeek'),
+            )
+          }
+          function toggleBox() {
+            const s = getSelection()
+            if (!s.rangeCount || !body.contains(s.anchorNode)) return
+            const node = s.anchorNode
+            if (node.nodeType === 3 && /^[☐☑]/.test(node.data)) {
+              const range = document.createRange()
+              range.setStart(node, 0)
+              range.setEnd(node, 1)
+              s.removeAllRanges()
+              s.addRange(range)
+              document.execCommand(
+                'insertText',
+                false,
+                node.data.startsWith('☐') ? '☑' : '☐',
+              )
+            } else document.execCommand('insertText', false, '☐ ')
+          }
+          const check = document.createElement('button')
+          check.innerHTML = icon('checklist')
+          check.title = check.ariaLabel = 'Checklist item'
+          check.onmousedown = (e) => e.preventDefault()
+          check.onclick = () => {
+            body.focus()
+            toggleBox()
+          }
+          external.before(check)
+          body.addEventListener('click', (e) => {
+            const s = getSelection()
+            if (
+              !s.isCollapsed ||
+              s.anchorOffset > 1 ||
+              !s.anchorNode?.data?.match(/^[☐☑]/)
+            )
+              return
+            const range = document.createRange()
+            range.setStart(s.anchorNode, 0)
+            range.setEnd(s.anchorNode, 1)
+            const rect = range.getBoundingClientRect()
+            if (e.clientX >= rect.left - 1 && e.clientX <= rect.right + 1)
+              toggleBox()
+          })
+          body.addEventListener('keydown', (e) => {
+            if (e.isComposing || e.key !== ' ' || prefs.markdown === false)
+              return
+            const s = getSelection(),
+              node = s.anchorNode
+            if (!s.isCollapsed || node?.nodeType !== 3) return
+            const marker = node.data.slice(0, s.anchorOffset)
+            const cmd = {
+              '-': 'insertUnorderedList',
+              '1.': 'insertOrderedList',
+              '#': 'h2',
+              '##': 'h3',
+              '[]': 'check',
+              '[ ]': 'check',
+            }[marker]
+            if (typeof cmd !== 'string') return
+            e.preventDefault()
+            s.extend(node, 0)
+            document.execCommand('delete')
+            if (cmd === 'check') document.execCommand('insertText', false, '☐ ')
+            else if (cmd.startsWith('h'))
+              document.execCommand('formatBlock', false, cmd)
+            else document.execCommand(cmd)
+          })
+          window.formatSelection = (cmd) => {
+            if (
+              document.activeElement !== body ||
+              !p.contains(body) ||
+              !body.isContentEditable
+            )
+              return
+            const selection = getSelection()
+            if (
+              !selection.rangeCount ||
+              !body.contains(selection.anchorNode) ||
+              !body.contains(selection.focusNode)
+            )
+              return
+            range = selection.getRangeAt(0).cloneRange()
+            run(cmd)
+          }
+          body.onkeydown = (e) => {
+            const cmd = { b: 'bold', i: 'italic', u: 'underline' }[
+              e.key.toLowerCase()
+            ]
+            if (cmd && e.metaKey && !e.altKey && !e.ctrlKey && !e.shiftKey) {
+              e.preventDefault()
+              window.formatSelection(cmd)
+            }
+          }
+          body.onpaste = (e) => {
             e.preventDefault()
             document.execCommand(
               'insertText',
@@ -1352,7 +1703,11 @@ body.onpaste = (e) => {
           p.querySelectorAll('[data-cmd],[data-color]').forEach((b) => {
             b.onmousedown = (e) => e.preventDefault()
             b.onclick = () =>
-              run(b.dataset.cmd || (b.dataset.color==='clear'?'removeFormat':'foreColor'), b.dataset.color)
+              run(
+                b.dataset.cmd ||
+                  (b.dataset.color === 'clear' ? 'removeFormat' : 'foreColor'),
+                b.dataset.color,
+              )
           })
           if (!n) title.focus()
           requestAnimationFrame(drawCaret)
@@ -1367,6 +1722,7 @@ body.onpaste = (e) => {
             '</select></label><label>Show timestamps<input type="checkbox" class="times"></label><label>Launch at login<input type="checkbox" class="login"></label><div class="notice"></div><hr>' +
             btn('refresh', 'Refresh notes', 'reload') +
             btn('x', 'Quit NotePeek', 'quit')
+          setupSettings()
           const login = q('.login'),
             msg = q('.notice')
           q('.theme').value = theme
@@ -1426,6 +1782,10 @@ body.onpaste = (e) => {
           const a = e.target.closest('button')?.dataset.act
           if (!a) return
           const seq = ++generation
+          if (panelID && a === 'home') {
+            call('dock', { id: panelID })
+            return
+          }
           if (a === 'home') {
             if (window.flush && !(await window.flush())) return
             if (seq !== generation) return
@@ -1437,8 +1797,13 @@ body.onpaste = (e) => {
           } else if (a === 'new') show()
           else if (a === 'reload') refresh()
           else if (a === 'quit') window.quitApp()
-          else if (a.startsWith('n')) openNote(notes[+a.slice(1)])
-          else if (a === 'folders') {
+          else if (a === 'dockAll') call('dockAll')
+          else if (a.startsWith('w')) route(notes[+a.slice(1)])
+          else if (a.startsWith('n')) {
+            const n = notes[+a.slice(1)]
+            if (floating.has(n.id)) call('float', { id: n.id })
+            else openNote(n)
+          } else if (a === 'folders') {
             p.innerHTML =
               top('Folders') + '<div class="loading">Loading folders…</div>'
             try {
@@ -1578,7 +1943,15 @@ body.onpaste = (e) => {
             if (q('.palette:not([hidden])')) q('.close').click()
             else call('close')
           }
-          if (e.metaKey && e.key === 'n' && q('[data-act=new]')) {
+          if (e.metaKey && e.key === (prefs.detach || 'd') && q('.detach')) {
+            e.preventDefault()
+            q('.detach').click()
+          }
+          if (
+            e.metaKey &&
+            e.key === (prefs.shortcut || 'n') &&
+            q('[data-act=new]')
+          ) {
             e.preventDefault()
             q('[data-act=new]').click()
           }
