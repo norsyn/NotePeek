@@ -1,0 +1,1595 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'nonce-notepeek'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    />
+    <title>NotePeek</title>
+    <style>
+      #peekMotion {
+        font:
+          14px -apple-system,
+          BlinkMacSystemFont,
+          Arial,
+          sans-serif;
+        --paper: light-dark(#fafafa, #29292c);
+        --ink: light-dark(#202024, #fafafa);
+        --dim: light-dark(#66666e, #bbbcc4);
+        --line: light-dark(#0002, #fff2);
+        --gold: light-dark(#be8000, #ffd153);
+        color: var(--ink);
+        min-height: 534px;
+        padding-bottom: 22px;
+        container-type: inline-size;
+      }
+      #peekMotion * {
+        box-sizing: border-box;
+      }
+      #peekMotion header {
+        background: var(--paper);
+        height: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 14px;
+        padding: 0 14px;
+        box-shadow: 0 1px var(--line);
+        font-size: 13px;
+      }
+      #peekMotion button,
+      #peekMotion input,
+      #peekMotion textarea,
+      #peekMotion select {
+        font: inherit;
+        color: inherit;
+        background: transparent;
+        border: none;
+        border-radius: 8px;
+        padding: 8px;
+      }
+      #peekMotion button {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        cursor: pointer;
+        text-align: left;
+        min-height: 32px;
+      }
+      #peekMotion button:hover,
+      #peekMotion button[aria-expanded='true'] {
+        background: var(--line);
+      }
+      #peekMotion header button {
+        margin-right: 0;
+        padding: 5px 9px;
+      }
+      #peekMotion svg {
+        width: 17px;
+        height: 17px;
+        stroke-width: 1.8;
+        flex: none;
+      }
+      #peekMotion header svg {
+        width: 18px;
+        height: 18px;
+      }
+      #peekMotion aside {
+        position: relative;
+        background: var(--paper);
+        border: 1px solid var(--line);
+        width: min(354px, 96%);
+        margin: 12px max(2%, calc(218px - 177px)) 0 auto;
+        border-radius: 18px;
+        padding: 8px;
+        box-shadow:
+          0 12px 28px #0002,
+          0 2px 6px #0001;
+      }
+      #peekMotion aside:before {
+        content: '';
+        position: absolute;
+        right: 163px;
+        top: -7px;
+        width: 12px;
+        height: 12px;
+        background: var(--paper);
+        border: solid var(--line);
+        border-width: 1px 0 0 1px;
+        transform: rotate(45deg);
+      }
+      #peekMotion .row {
+        width: 100%;
+      }
+      #peekMotion .flex {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+      }
+      #peekMotion .grow {
+        flex: 1;
+        min-width: 0;
+      }
+      #peekMotion .find {
+        background: light-dark(#eaeaec, #39393c);
+        border-radius: 10px;
+        padding-left: 10px;
+        color: var(--dim);
+        margin: 3px;
+      }
+      #peekMotion input,
+      #peekMotion textarea {
+        width: 100%;
+        color: var(--ink);
+      }
+      #peekMotion .label,
+      #peekMotion small {
+        font-size: 12px;
+        color: var(--dim);
+        white-space: nowrap;
+      }
+      #peekMotion .label {
+        padding: 9px 9px 4px;
+        font-weight: 600;
+      }
+      #peekMotion hr {
+        border: none;
+        border-top: 1px solid var(--line);
+        margin: 4px 8px;
+      }
+      #peekMotion .star svg {
+        fill: #ffc638;
+        color: #edaf17;
+      }
+      #peekMotion .gold svg {
+        color: var(--gold);
+      }
+      #peekMotion .name {
+        flex: 1;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      #peekMotion .actions {
+        padding: 4px 0;
+      }
+      #peekMotion .actions button {
+        justify-content: center;
+        flex: 1;
+        font-weight: 500;
+        gap: 6px;
+      }
+      #peekMotion .actions button:first-child {
+        border-right: 1px solid var(--line);
+        border-radius: 8px 0 0 8px;
+      }
+      #peekMotion .body {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        min-height: 125px;
+        padding: 10px;
+        line-height: 1.55;
+      }
+      #peekMotion h3 {
+        font:
+          600 19px -apple-system,
+          Arial;
+        margin: 10px;
+        overflow-wrap: anywhere;
+      }
+      #peekMotion textarea {
+        resize: vertical;
+        min-height: 135px;
+        background: light-dark(#fff, #202022);
+        border: 1px solid var(--line);
+        margin: 6px 0;
+      }
+      #peekMotion .save {
+        background: #ffcf47;
+        color: #302300;
+        font-weight: 500;
+      }
+      #peekMotion .save:disabled {
+        opacity: 0.45;
+      }
+      #peekMotion select {
+        max-width: 100%;
+        background: var(--paper);
+      }
+      @container (max-width:420px) {
+        #peekMotion aside {
+          margin: 12px auto;
+        }
+        #peekMotion header {
+          gap: 9px;
+        }
+        #peekMotion aside:before {
+          right: calc(184px - 2cqw);
+        }
+        #peekMotion .actions button {
+          font-size: 13px;
+        }
+      }
+      #peekMotion .title {
+        font-size: 20px;
+        font-weight: 650;
+        margin: 4px 0;
+      }
+      #peekMotion .format {
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        background: light-dark(#ececee, #39393c);
+        border-radius: 9px;
+        margin: 5px 2px;
+      }
+      #peekMotion .format button {
+        justify-content: center;
+        padding: 4px;
+        font-size: 16px;
+      }
+      #peekMotion .format button:first-child {
+        font-weight: 750;
+      }
+      #peekMotion .format button:nth-child(2) {
+        font-family: Georgia;
+        font-style: italic;
+      }
+      #peekMotion .format button:nth-child(3) {
+        text-decoration: underline;
+      }
+      #peekMotion .format button:nth-child(4) {
+        text-decoration: line-through;
+      }
+      #peekMotion .format button[aria-pressed='true'] {
+        background: #ffcf47;
+        color: #302300;
+      }
+      #peekMotion .body {
+        min-height: 205px;
+        cursor: text;
+        border-radius: 8px;
+        outline-color: var(--gold);
+      }
+      #peekMotion .body:empty:before {
+        content: attr(data-hint);
+        color: var(--dim);
+        pointer-events: none;
+      }
+      #peekMotion .body ul,
+      #peekMotion .body ol {
+        padding-left: 22px;
+        margin: 0;
+      }
+      #peekMotion .body ul {
+        list-style: disc;
+      }
+      #peekMotion .body ol {
+        list-style: decimal;
+      }
+      #peekMotion .body b {
+        font-weight: 700;
+      }
+      #peekMotion .save:hover {
+        background: #edbb32;
+      }
+      #peekMotion aside small {
+        padding-left: 6px;
+      }
+      #peekMotion {
+        color-scheme: light dark;
+      }
+      #peekMotion .actions button:first-child {
+        border: 0;
+        border-radius: 9px;
+        background: #ffce46;
+        color: #302300;
+      }
+      #peekMotion .actions button:hover {
+        background: #efbd32;
+      }
+      #peekMotion .extras {
+        justify-content: space-between;
+        gap: 0;
+        padding: 3px 0;
+      }
+      #peekMotion .extras button {
+        padding: 4px;
+        justify-content: center;
+        flex: 1;
+      }
+      #peekMotion .extras span {
+        width: 17px;
+        height: 17px;
+        border-radius: 50%;
+        box-shadow: 0 0 0 1px #0002;
+      }
+      #peekMotion .extras select {
+        font-size: 13px;
+        background: light-dark(#ececee, #39393c);
+        padding: 5px;
+        margin-right: 6px;
+      }
+      #peekMotion .body {
+        font-size: 16px;
+        min-height: 170px;
+      }
+      #peekMotion .body [style*='background-color: rgb('] {
+        color: #252528;
+      }
+      #peekMotion .del {
+        color: light-dark(#be2830, #ff8279);
+      }
+      #peekMotion .confirm {
+        padding: 10px;
+        overflow-wrap: anywhere;
+      }
+      #peekMotion .confirm .flex {
+        justify-content: flex-end;
+        margin-top: 8px;
+      }
+      #peekMotion button:disabled {
+        opacity: 0.45;
+      }
+      #peekMotion label {
+        display: flex;
+        align-items: center;
+        padding: 6px;
+        justify-content: space-between;
+      }
+      #peekMotion [hidden] {
+        display: none !important;
+      }
+      #peekMotion .aa {
+        font-size: 17px;
+        letter-spacing: -0.6px;
+        font-weight: 600;
+        padding: 4px 9px;
+      }
+      #peekMotion .aa[aria-expanded='true'] {
+        color: #312200;
+        background: #ffcf47;
+      }
+      #peekMotion .undock,
+      #peekMotion .pin {
+        color: var(--gold);
+      }
+      #peekMotion .palette {
+        position: absolute;
+        top: 49px;
+        right: 6px;
+        left: 6px;
+        padding: 8px;
+        background: var(--paper);
+        border: 1px solid var(--line);
+        box-shadow:
+          0 10px 24px #0003,
+          0 1px 5px #0001;
+        border-radius: 14px;
+        z-index: 3;
+      }
+      #peekMotion .palette strong {
+        font-size: 13px;
+        padding-left: 6px;
+      }
+      #peekMotion .palette .pin {
+        font-size: 13px;
+        gap: 4px;
+      }
+      #peekMotion .palette .label {
+        padding: 6px 4px 3px;
+      }
+      #peekMotion .palette .extras select {
+        max-width: 30%;
+        margin-right: 2px;
+      }
+      #peekMotion .palette .extras button {
+        padding: 3px;
+      }
+      #peekMotion .dock .format {
+        margin: 6px 0 2px;
+      }
+      #peekMotion .dock:not([hidden]) ~ .palette {
+        top: 89px;
+      }
+      #peekMotion .body {
+        min-height: 224px;
+      }
+      #peekMotion aside {
+        transform-origin: 50% 0;
+      }
+      #peekMotion .palette {
+        transform-origin: 95% 0;
+      }
+      #peekMotion .dock {
+        transform-origin: 50% 0;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        #peekMotion button {
+          transition:
+            background-color 0.13s,
+            color 0.13s,
+            scale 0.12s;
+        }
+        #peekMotion button:active {
+          scale: 0.97;
+        }
+      }
+
+      html,
+      body {
+        margin: 0;
+        overflow: hidden;
+      }
+      #peekMotion {
+        padding: 0;
+        min-height: 0;
+        background: var(--paper);
+        -webkit-user-select: none;
+      }
+      #peekMotion aside {
+        height: 100vh;
+        width: 100%;
+        margin: 0;
+        padding: 10px;
+        overflow: auto;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+      #peekMotion aside:before {
+        display: none;
+      }
+      #peekMotion .body,
+      #peekMotion input {
+        -webkit-user-select: text;
+      }
+      #peekMotion .body {
+        height: 255px;
+        overflow: auto;
+        white-space: pre-wrap;
+      }
+      #peekMotion .body:focus,
+      #peekMotion input:focus {
+        outline: none;
+      }
+      #peekMotion .notice {
+        padding: 10px;
+        overflow-wrap: anywhere;
+        font-size: 13px;
+        color: var(--dim);
+      }
+      #peekMotion input[type='checkbox'] {
+        width: auto;
+      }
+      #peekMotion .results {
+        max-height: 300px;
+        overflow: auto;
+      }
+      #peekMotion .palette {
+        top: 52px;
+      }
+      #peekMotion .title {
+        padding: 8px 10px;
+      }
+      #peekMotion strong {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      #peekMotion .confirm strong {
+        white-space: normal;
+      }
+      #peekMotion .flex > button {
+        flex-shrink: 0;
+      }
+      #peekMotion .flex > button.grow {
+        flex-shrink: 1;
+      }
+      #peekMotion aside {
+        height: auto;
+        min-height: 145px;
+        max-height: 508px;
+        overflow-x: hidden;
+      }
+      #peekMotion .body {
+        height: 268px;
+        cursor: text;
+      }
+      #peekMotion input,
+      #peekMotion .body {
+        caret-color: light-dark(#934600, #ffda54);
+      }
+      #peekMotion .body:focus,
+      #peekMotion .title:focus {
+        background: light-dark(#00000004, #ffffff05);
+      }
+      #peekMotion .actions button[data-act='new'] {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        justify-items: center;
+      }
+      #peekMotion .actions button[data-act='new'] svg {
+        justify-self: end;
+        color: inherit;
+      }
+      #peekMotion .actions button[data-act='new']:after {
+        content: '';
+      }
+      #peekMotion .loading {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 10px;
+        min-height: 120px;
+        color: var(--dim);
+      }
+      .loading:before,
+      #peekMotion aside.busy:before {
+        content: '';
+        display: block;
+        width: 15px;
+        height: 15px;
+        border-radius: 100%;
+        border: 2px solid var(--line);
+        border-top-color: var(--gold);
+        animation: spin 0.75s linear infinite;
+      }
+      #peekMotion aside.busy:before {
+        position: absolute;
+        z-index: 4;
+        left: auto;
+        right: 24px;
+        top: 21px;
+        width: 12px;
+        height: 12px;
+        background: var(--paper);
+        pointer-events: none;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      #peekMotion dialog {
+        background: var(--paper);
+        color: var(--ink);
+        border: 1px solid var(--line);
+        border-radius: 13px;
+        padding: 12px;
+        box-shadow: 0 6px 20px #0003;
+        max-width: 298px;
+        overflow-wrap: anywhere;
+      }
+      #peekMotion dialog.menu {
+        margin: 0;
+        padding: 4px;
+      }
+      #peekMotion dialog.menu::backdrop {
+        background: transparent;
+      }
+      #peekMotion dialog .flex {
+        margin-top: 12px;
+        justify-content: flex-end;
+      }
+      #peekMotion .error {
+        color: var(--dim);
+        font-size: 13px;
+      }
+      #peekMotion dialog button {
+        width: auto;
+      }
+      #peekMotion .caret {
+        position: fixed;
+        pointer-events: none;
+        background: light-dark(#934600, #ffda54);
+        width: 2px;
+        z-index: 2;
+        animation: blink 1.05s steps(1) infinite;
+      }
+      #peekMotion .body.overlay {
+        caret-color: transparent;
+      }
+      @keyframes blink {
+        55% {
+          opacity: 0;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #peekMotion .caret,
+        #peekMotion .loading:before,
+        #peekMotion aside.busy:before {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="peekMotion">
+      <aside aria-label="NotePeek">
+        <div class="notice loading">Opening Apple Notes…</div>
+      </aside>
+    </div>
+    <script nonce="notepeek">
+      ;(() => {
+        const r = document.getElementById('peekMotion'),
+          p = r.querySelector('aside'),
+          q = (s) => p.querySelector(s)
+        const caret = document.createElement('span')
+        caret.className = 'caret'
+        caret.hidden = true
+        r.append(caret)
+        function drawCaret() {
+          const field = q('.body'),
+            sel = getSelection()
+          caret.hidden = true
+          if (!field) return
+          field.classList.remove('overlay')
+          if (
+            field !== document.activeElement ||
+            !sel.rangeCount ||
+            !sel.isCollapsed ||
+            !field.contains(sel.anchorNode) ||
+            !document.hasFocus()
+          )
+            return
+          const rect = sel.getRangeAt(0).getBoundingClientRect(),
+            bounds = field.getBoundingClientRect()
+          if (
+            !rect.height ||
+            rect.top < bounds.top ||
+            rect.bottom > bounds.bottom
+          )
+            return
+          caret.style.cssText =
+            'left:' +
+            rect.left +
+            'px;top:' +
+            rect.top +
+            'px;height:' +
+            rect.height +
+            'px'
+          caret.hidden = false
+          field.classList.add('overlay')
+        }
+        for (const event of [
+          'selectionchange',
+          'focusin',
+          'focusout',
+          'scroll',
+          'input',
+          'pointerup',
+          'resize',
+          'blur',
+          'focus',
+        ])
+          window.addEventListener(
+            event,
+            () => requestAnimationFrame(drawCaret),
+            true,
+          )
+        const observer = new ResizeObserver(() => {
+          const height = Math.ceil(p.offsetHeight)
+          if (height) call('size', { height })
+        })
+        observer.observe(p)
+        const removed = new Set()
+        function afterDelete(n) {
+          removed.add(n.id)
+          notes = notes.filter((x) => x.id !== n.id)
+          if (favorite(n.id)) {
+            prefs.favorites = prefs.favorites.filter((id) => id !== n.id)
+            store()
+          }
+          window.flush = null
+          document.onselectionchange = null
+          p.onpointerdown = null
+          generation++
+          home()
+          enter(p, 'translateY(-5px)', 200)
+        }
+        function dismissMenu() {
+          r.querySelector('dialog')?.close()
+        }
+        p.addEventListener('contextmenu', (ev) => {
+          const row = ev.target.closest('button[data-act^="n"]')
+          if (!row || !/^n[0-9]+$/.test(row.dataset.act)) return
+          ev.preventDefault()
+          const n = notes[+row.dataset.act.slice(1)]
+          if (!n) return
+          const dialog = document.createElement('dialog')
+          dialog.className = 'menu'
+          dialog.innerHTML =
+            '<button class="del">' + icon('trash-2') + 'Delete Note…</button>'
+          r.append(dialog)
+          dialog.onclose = () => dialog.remove()
+          dialog.onclick = (e) => {
+            if (e.target === dialog && dialog.classList.contains('menu'))
+              dialog.close()
+          }
+          dialog.showModal()
+          dialog.style.left =
+            Math.max(
+              5,
+              Math.min(innerWidth - dialog.offsetWidth - 6, ev.clientX),
+            ) + 'px'
+          dialog.style.top =
+            Math.max(
+              5,
+              Math.min(innerHeight - dialog.offsetHeight - 6, ev.clientY),
+            ) + 'px'
+          enter(dialog, 'translateY(-3px)', 130)
+          dialog.querySelector('button').onclick = () => {
+            dialog.className = ''
+            dialog.removeAttribute('style')
+            dialog.innerHTML =
+              '<strong>Delete “' +
+              esc(n[0]) +
+              '” from Apple Notes and synced devices?</strong><div class="flex"><button>Cancel</button><button class="del">Delete note</button></div>'
+            const cancel = dialog.querySelector('button')
+            cancel.focus()
+            cancel.onclick = () => dialog.close()
+            dialog.querySelector('.del').onclick = async (e) => {
+              dialog.oncancel = (ev) => ev.preventDefault()
+              cancel.disabled = e.target.disabled = true
+              e.target.textContent = 'Deleting…'
+              try {
+                await call('delete', { id: n.id, name: n[0], date: n.date })
+                dialog.close()
+                afterDelete(n)
+              } catch (err) {
+                dialog.oncancel = null
+                dialog.innerHTML =
+                  '<p class="error">' +
+                  esc(errorText(err)) +
+                  '</p><button>Close</button>'
+                dialog.querySelector('button').onclick = () => dialog.close()
+              }
+            }
+          }
+        })
+
+        const paths = {
+          'chevron-left': 'M15 5l-7 7 7 7',
+          search: 'M16 16l5 5M18 10a8 8 0 1 1-16 0a8 8 0 0 1 16 0',
+          'sticky-note': 'M4 3h16v12l-6 6H4zM14 21v-6h6M8 8h8M8 12h4',
+          star: 'M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z',
+          'square-pen': 'M13 4H4v16h16v-9M9 15l1-4L19 2l3 3-9 9z',
+          folder: 'M2 6h7l2 2h11v12H2zM3 11h18',
+          notebook: 'M5 3h15v18H5zM3 7h4M3 12h4M3 17h4M11 8h5M11 12h5',
+          settings:
+            'M3 7h5m4 0h9M3 17h10m4 0h4M12 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+          pin: 'M9 4h10l-2 7 3 4H6l3-4zM13 15v7',
+          'pin-off': 'M4 3l17 18M10 4h9l-2 6M8 11l-3 4h10M12 15v7',
+          x: 'M5 5l14 14M19 5L5 19',
+          'trash-2': 'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',
+          list: 'M3 6h1m4 0h13M3 12h1m4 0h13M3 18h1m4 0h13',
+          'list-ordered': 'M3 4h1v5M2 14q4-3 3 0l-3 5h4M10 7h11M10 17h11',
+          'undo-2': 'M9 5L3 11l6 6M4 11h10q7 0 7 8',
+          'redo-2': 'M15 5l6 6-6 6M20 11H10q-7 0-7 8',
+          highlighter: 'M3 21h8M6 14L17 3l5 5-11 11zM8 16l-4 3',
+          eraser: 'M3 14L15 2l7 7-12 12zM9 8l7 7M10 21h11',
+          refresh: 'M20 5v6h-6M20 11a8 8 0 1 0-1 6',
+          external: 'M13 3h8v8M21 3L10 14M10 5H4v15h15v-6',
+        }
+        const icon = (s) =>
+          '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="' +
+          paths[s] +
+          '"/></svg>'
+        const call = (op, args = {}) =>
+          window.webkit.messageHandlers.notes.postMessage({ op, ...args })
+        let notes = [],
+          prefs = {},
+          pinned = false,
+          times = true,
+          limit = 5,
+          theme = 'System',
+          folders = [],
+          generation = 0,
+          loaded = false
+        const store = () =>
+          call('store', { prefs: { ...prefs, pinned, times, limit, theme } })
+        const favorite = (id) => prefs.favorites?.includes(id)
+        function toggleFav(n) {
+          n[4] = !n[4]
+          prefs.favorites = [
+            ...new Set([...(prefs.favorites || []), n.id]),
+          ].filter((id) => n[4] || id !== n.id)
+          store()
+        }
+        const errorText = (e) =>
+          String(e.message || e).replace(/^.*execution error: Error: /, '')
+        function fail(e, id) {
+          p.innerHTML =
+            top('NotePeek') +
+            '<div class="notice">' +
+            esc(errorText(e)) +
+            '</div>' +
+            btn('refresh', 'Refresh notes', 'reload') +
+            btn('external', 'Open in Apple Notes', 'all')
+          q('[data-act=all]').onclick = (ev) => {
+            ev.stopPropagation()
+            call('open', id ? { id } : {})
+          }
+        }
+        function age(date) {
+          const m = Math.max(0, Math.floor((Date.now() - date) / 60000))
+          return m < 1
+            ? 'Now'
+            : m < 60
+              ? m + 'm ago'
+              : m < 1440
+                ? Math.floor(m / 60) + 'h ago'
+                : new Date(date).toLocaleDateString(undefined, {
+                    month: 'short',
+                    day: 'numeric',
+                  })
+        }
+        async function refresh() {
+          const seq = ++generation
+          try {
+            const existing = q('.find input')
+            p.classList.toggle('busy', !!existing)
+            const data = await call('list').finally(() =>
+              p.classList.remove('busy'),
+            )
+            if (seq !== generation) return
+            notes = data
+              .filter((x) => !removed.has(x.id))
+              .sort((a, b) => b.date - a.date)
+              .map((x) =>
+                Object.assign(
+                  [
+                    x.name || 'Untitled',
+                    '',
+                    'Notes',
+                    age(x.date),
+                    favorite(x.id),
+                  ],
+                  { id: x.id, date: x.date },
+                ),
+              )
+            loaded = true
+            if (existing && existing === q('.find input')) {
+              existing.dispatchEvent(new Event('input'))
+              return
+            }
+            home()
+          } catch (e) {
+            if (seq === generation) fail(e)
+          }
+        }
+        function parseNote(data) {
+          // Only allow the subset we can safely edit. Never insert untrusted Notes HTML.
+          const tree = new DOMParser().parseFromString(data.html, 'text/html')
+          const reject = () => {
+            throw Error(
+              'This note uses formatting best preserved in Apple Notes.',
+            )
+          }
+          for (const el of tree.querySelectorAll('*')) {
+            if (
+              !/^(HTML|HEAD|BODY|H[1-6]|P|DIV|B|I|STRONG|EM|U|BR|FONT|S|STRIKE|SPAN|UL|OL|LI|SUB|SUP)$/.test(
+                el.tagName,
+              )
+            )
+              reject()
+            for (const attr of el.attributes) {
+              if (attr.name === 'style') {
+                if (/url|expression|@|[\\]/i.test(attr.value)) reject()
+                for (const key of Array.from(el.style))
+                  if (
+                    !/^(font[-a-z]*|text-decoration[-a-z]*|background-color|color|white-space|letter-spacing|line-height|vertical-align|margin[-a-z]*|text-align)$/.test(
+                      key,
+                    )
+                  )
+                    reject()
+              } else if (!['face', 'size', 'color', 'dir'].includes(attr.name))
+                reject()
+            }
+          }
+          const first = tree.body.firstElementChild
+          let title = '',
+            heading = ''
+          if (
+            first &&
+            tree.body.firstChild === first &&
+            /^(DIV|P|H[1-6])$/.test(first.tagName) &&
+            !first.querySelector('div,p,ol,ul') &&
+            first.querySelectorAll('br').length <= 1 &&
+            (!first.querySelector('br') || first.lastChild.nodeName === 'BR') &&
+            first.textContent.trim() === data.name.trim()
+          ) {
+            title = first.textContent.trim()
+            heading = first.outerHTML
+            first.remove()
+          }
+          return {
+            title,
+            heading,
+            html: tree.body.innerHTML.replace(/>\s*\n\s*</g, '><').trim(),
+          }
+        }
+        async function openNote(n) {
+          const seq = ++generation
+          p.innerHTML = top('Note') + '<div class="loading">Opening…</div>'
+          try {
+            const data = await call('read', { id: n.id })
+            if (seq !== generation) return
+            const parsed = parseNote(data)
+            n[2] = data.folder
+            n[5] = parsed.html
+            n.base = data.html
+            n.title = parsed.title
+            n.heading = parsed.heading
+            show(n)
+            enter(p, 'translateX(12px)', 180)
+          } catch (e) {
+            if (seq === generation) fail(e, n.id)
+          }
+        }
+        const esc = (t) =>
+          t
+            .replaceAll('&', '&amp;')
+            .replaceAll('<', '&lt;')
+            .replaceAll('>', '&gt;')
+        function btn(i, t, a = '', c = '') {
+          return (
+            '<button class="row ' +
+            c +
+            '" data-act="' +
+            a +
+            '">' +
+            icon(i) +
+            '<span class="name">' +
+            esc(t) +
+            '</span></button>'
+          )
+        }
+        function top(t) {
+          return (
+            '<div class="flex"><button aria-label="Back" data-act="home">' +
+            icon('chevron-left') +
+            '</button><strong class="grow">' +
+            esc(t) +
+            '</strong></div><hr>'
+          )
+        }
+        function rows(ns) {
+          return (
+            ns
+              .map(
+                (n) =>
+                  '<button class="row ' +
+                  (n[4] ? 'star' : '') +
+                  '" data-act="n' +
+                  notes.indexOf(n) +
+                  '">' +
+                  icon(n[4] ? 'star' : 'sticky-note') +
+                  '<span class="name">' +
+                  esc(n[0]) +
+                  '</span><small>' +
+                  (n[4] || !times ? '' : n[3]) +
+                  '</small></button>',
+              )
+              .join('') || '<div class="label">No matching notes</div>'
+          )
+        }
+        function home() {
+          p.scrollTop = 0
+          p.innerHTML =
+            '<div class="find flex">' +
+            icon('search') +
+            '<input type="search" aria-label="Search note titles" placeholder="Search note titles"></div><div class="actions flex gold"><button data-act="new">' +
+            icon('square-pen') +
+            'New Note</button></div><hr><div class="results" aria-live="polite"></div><hr>' +
+            btn('folder', 'Browse Folders', 'folders') +
+            '<hr><div class="flex"><button class="grow gold" data-act="all">' +
+            icon('notebook') +
+            'Open Apple Notes</button><button aria-label="Settings" data-act="settings">' +
+            icon('settings') +
+            '</button></div>'
+          function filter() {
+            let s = q('input').value.trim().toLowerCase(),
+              f = notes.filter((n) => n[4])
+            q('.results').innerHTML = s
+              ? rows(notes.filter((n) => n[0].toLowerCase().includes(s)))
+              : (f.length
+                  ? '<div class="label">Favorites</div>' + rows(f)
+                  : '') +
+                '<div class="label">Recent</div>' +
+                rows(notes.filter((n) => !n[4]).slice(0, limit))
+          }
+          q('input').oninput = filter
+          filter()
+        }
+        function show(n) {
+          const commands = [
+            ['bold', 'Bold', 'B'],
+            ['italic', 'Italic', 'I'],
+            ['underline', 'Underline', 'U'],
+            ['strikeThrough', 'Strikethrough', 'S'],
+            ['insertUnorderedList', 'Bulleted list', 'list'],
+            ['insertOrderedList', 'Numbered list', 'list-ordered'],
+            ['undo', 'Undo', 'undo-2'],
+            ['redo', 'Redo', 'redo-2'],
+          ]
+          p.innerHTML =
+            top(n ? n[2] : 'New Note') +
+            '<input class="title" aria-label="Note title" placeholder="Title"><div class="format">' +
+            commands
+              .map(
+                ([cmd, label, key], i) =>
+                  '<button aria-label="' +
+                  label +
+                  '" title="' +
+                  label +
+                  '" data-cmd="' +
+                  cmd +
+                  '">' +
+                  (i > 3 ? icon(key) : key) +
+                  '</button>',
+              )
+              .join('') +
+            '</div><div class="extras flex"><select aria-label="Text size"><option value="2">Small</option><option selected value="3">Body</option><option value="4">Large</option><option value="5">Heading</option></select>' +
+            icon('highlighter') +
+            ['#bf7000', '#198652', '#c34885', '#327bd6', 'clear']
+              .map(
+                (c, i) =>
+                  '<button aria-label="' +
+                  [
+                    'Amber text',
+                    'Green text',
+                    'Pink text',
+                    'Blue text',
+                    'Clear formatting',
+                  ][i] +
+                  '" data-color="' +
+                  c +
+                  '">' +
+                  (i === 4
+                    ? icon('eraser')
+                    : '<span style="background:' + c + '"></span>') +
+                  '</button>',
+              )
+              .join('') +
+            '</div><div class="body" role="textbox" aria-label="Note text" aria-multiline="true" contenteditable="true" data-hint="Start typing…"></div><hr><div class="flex"><small class="grow" aria-live="polite">Autosave on</small><button aria-label="Toggle favorite" class="fav">' +
+            icon('star') +
+            '</button><button aria-label="Delete note" class="del">' +
+            icon('trash-2') +
+            '</button></div><div class="confirm" hidden></div>'
+          const body = q('.body'),
+            title = q('.title'),
+            fav = q('.fav'),
+            del = q('.del'),
+            size = q('select'),
+            status = q('small')
+          const head = p.firstElementChild,
+            bar = q('.format'),
+            extra = q('.extras'),
+            dock = document.createElement('div'),
+            panel = document.createElement('div')
+          head.insertAdjacentHTML(
+            'beforeend',
+            '<button class="undock" aria-label="Unpin toolbar" title="Unpin toolbar">' +
+              icon('pin-off') +
+              '</button><button class="aa" aria-label="Formatting" title="Formatting">Aa</button>',
+          )
+          dock.className = 'dock'
+          panel.className = 'palette'
+          panel.innerHTML =
+            '<div class="flex"><strong class="grow">Formatting</strong><button class="pin">' +
+            icon('pin') +
+            'Pin toolbar</button><button class="close" aria-label="Close formatting">' +
+            icon('x') +
+            '</button></div><div class="slot"></div><div class="label">Text size &amp; text color</div>'
+          panel.append(extra)
+          p.insertBefore(dock, title)
+          p.append(panel)
+          const aa = q('.aa'),
+            pin = q('.pin'),
+            off = q('.undock')
+          function display(open) {
+            panel.hidden = !open
+            dock.hidden = off.hidden = !pinned
+            pin.hidden = pinned
+            aa.setAttribute('aria-expanded', String(open))
+            aa.title = aa.ariaLabel = pinned
+              ? 'Advanced formatting'
+              : 'Formatting'
+            q('.palette strong').textContent = pinned
+              ? 'Advanced formatting'
+              : 'Formatting'
+            const dest = pinned ? dock : q('.slot')
+            if (bar.parentNode !== dest) dest.append(bar)
+          }
+          display(false)
+          aa.onclick = () => display(panel.hidden)
+          pin.onclick = () => {
+            pinned = true
+            store()
+            display(false)
+          }
+          off.onclick = () => {
+            pinned = false
+            store()
+            display(false)
+          }
+          q('.close').onclick = () => display(false)
+          for (const el of [aa, off, pin, q('.close')])
+            el.onmousedown = (e) => e.preventDefault()
+          p.onpointerdown = (e) => {
+            if (
+              !panel.contains(e.target) &&
+              !head.contains(e.target) &&
+              !panel.hidden
+            )
+              display(false)
+          }
+          function star() {
+            fav.disabled = del.disabled = !n
+            fav.classList.toggle('star', !!n?.[4])
+            fav.setAttribute('aria-pressed', String(!!n?.[4]))
+          }
+          if (n) {
+            title.value = n.title
+            body.innerHTML = n[5]
+          }
+          star()
+          fav.onclick = () => {
+            toggleFav(n)
+            star()
+          }
+          const box = q('.confirm')
+          let timer,
+            dirty = false,
+            inflight,
+            problem = false,
+            deleted = false
+
+          function html() {
+            let heading = title.value.trim()
+            let content = body.innerHTML.replaceAll(
+              String.fromCharCode(10),
+              '<br>',
+            )
+            if (!heading) return content
+            if (content && !/^<(div|p|ul|ol|h[1-6])(?: |>|$)/i.test(content))
+              content = '<div>' + content + '</div>'
+            const original =
+              n?.heading && n.title === heading ? n.heading : null
+            return (
+              (original || '<div><b>' + esc(heading) + '</b></div>') + content
+            )
+          }
+          function report(e) {
+            problem = true
+            status.textContent = 'Not saved'
+            box.hidden = false
+            box.innerHTML =
+              '<div class="notice">' +
+              esc(errorText(e)) +
+              '</div><div class="flex"><button>Copy text</button><button>Discard and reload</button></div>'
+            box.querySelector('button').onclick = () => {
+              const tmp = document.createElement('textarea')
+              tmp.value = title.value + String.fromCharCode(10) + body.innerText
+              p.append(tmp)
+              tmp.select()
+              document.execCommand('copy')
+              tmp.remove()
+            }
+            box.querySelector('button:last-child').onclick = (ev) => {
+              ev.target.textContent = 'Confirm discard'
+              ev.target.onclick = () => {
+                dirty = false
+                problem = false
+                window.flush = null
+                refresh()
+              }
+            }
+            box.scrollIntoView({ block: 'nearest' })
+          }
+          async function flush() {
+            clearTimeout(timer)
+            if (inflight) await inflight
+            if (problem || deleted) return false
+            if (!dirty) return true
+            if (!title.value.trim() && !body.innerText.trim()) {
+              if (!n) {
+                dirty = false
+                status.textContent = 'Autosave on'
+                return true
+              }
+              status.textContent = 'Empty · undo or delete'
+              return false
+            }
+            dirty = false
+            status.textContent = 'Saving…'
+            const payload = { html: html() }
+            if (n) {
+              payload.id = n.id
+              payload.base = n.base
+            }
+            inflight = (async () => {
+              try {
+                const saved = await call('save', payload)
+                if (!saved.id || !saved.html)
+                  throw Error('Could not verify this save. Check Notes.')
+                if (!n) n = ['', '', saved.folder, 'Now', false]
+                else notes.splice(notes.indexOf(n), 1)
+                n.id = saved.id
+                n.base = saved.html
+                n.date = saved.date
+                n[0] = saved.name || 'Untitled'
+                n[3] = 'Now'
+                notes.unshift(n)
+                star()
+                status.textContent = dirty ? 'Editing…' : '✓ Saved'
+              } catch (e) {
+                report(e)
+              }
+            })()
+            await inflight
+            inflight = null
+            if (dirty && !problem) return flush()
+            return !problem
+          }
+          window.flush = flush
+          function update() {
+            dirty = true
+            if (problem) return
+            clearTimeout(timer)
+            status.textContent = 'Editing…'
+            timer = setTimeout(flush, 650)
+          }
+          del.onclick = () => {
+            if (problem || !n) return
+            box.hidden = false
+            box.innerHTML =
+              '<strong>Delete “' +
+              esc(n[0]) +
+              '” from Apple Notes and synced devices?</strong><div class="flex"><button>Cancel</button><button class="del">Delete note</button></div>'
+            box.scrollIntoView({ block: 'nearest' })
+            box.querySelector('button').onclick = () => (box.hidden = true)
+            box.querySelector('.del').onclick = async (e) => {
+              e.target.disabled = true
+              title.disabled = true
+              body.contentEditable = 'false'
+              if (
+                (title.value.trim() || body.innerText.trim()) &&
+                !(await flush())
+              ) {
+                title.disabled = false
+                body.contentEditable = true
+                return
+              }
+              clearTimeout(timer)
+              dirty = false
+              try {
+                e.target.textContent = 'Deleting…'
+                p.inert = true
+                await call('delete', { id: n.id, base: n.base }).finally(
+                  () => (p.inert = false),
+                )
+                deleted = true
+                afterDelete(n)
+              } catch (e) {
+                title.disabled = false
+                body.contentEditable = true
+                report(e)
+              }
+            }
+          }
+          const external = document.createElement('button')
+          external.title = 'Open in Apple Notes'
+          external.ariaLabel = external.title
+          external.innerHTML = icon('external')
+          fav.before(external)
+          external.onclick = async () => {
+            if ((await flush()) && n) await call('open', { id: n.id })
+          }
+          window.formatSelection = cmd=>{
+ if(document.activeElement!==body || !p.contains(body) || !body.isContentEditable)return
+ const selection=getSelection()
+ if(!selection.rangeCount||!body.contains(selection.anchorNode)||!body.contains(selection.focusNode))return
+ range=selection.getRangeAt(0).cloneRange()
+ run(cmd)
+}
+body.onkeydown=e=>{
+ const cmd=({b:'bold',i:'italic',u:'underline'})[e.key.toLowerCase()]
+ if(cmd&&e.metaKey&&!e.altKey&&!e.ctrlKey&&!e.shiftKey){e.preventDefault();window.formatSelection(cmd)}
+}
+body.onpaste = (e) => {
+            e.preventDefault()
+            document.execCommand(
+              'insertText',
+              false,
+              e.clipboardData.getData('text/plain'),
+            )
+          }
+          body.ondrop = (e) => e.preventDefault()
+          body.oninput = title.oninput = update
+          title.onkeydown = (e) => {
+            if (e.key === 'Enter') body.focus()
+          }
+          let range
+          const tools = [...p.querySelectorAll('[data-cmd]')]
+          document.onselectionchange = () => {
+            const s = document.getSelection()
+            if (
+              !p.contains(body) ||
+              !s.rangeCount ||
+              !body.contains(s.anchorNode) ||
+              !body.contains(s.focusNode)
+            )
+              return
+            range = s.getRangeAt(0).cloneRange()
+            tools
+              .slice(0, 6)
+              .forEach((b) =>
+                b.setAttribute(
+                  'aria-pressed',
+                  String(document.queryCommandState(b.dataset.cmd)),
+                ),
+              )
+            size.value = document.queryCommandValue('fontSize') || '3'
+            if (size.selectedIndex < 0) size.value = '3'
+          }
+          function run(cmd, value) {
+            const s = document.getSelection()
+            body.focus()
+            if (range && body.contains(range.commonAncestorContainer)) {
+              s.removeAllRanges()
+              s.addRange(range)
+            }
+            const oldMarkup = body.innerHTML
+            document.execCommand(cmd, false, value)
+            if (s.rangeCount) range = s.getRangeAt(0).cloneRange()
+            if (oldMarkup !== body.innerHTML) update()
+          }
+          size.onchange = () => run('fontSize', size.value)
+          p.querySelectorAll('[data-cmd],[data-color]').forEach((b) => {
+            b.onmousedown = (e) => e.preventDefault()
+            b.onclick = () =>
+              run(b.dataset.cmd || (b.dataset.color==='clear'?'removeFormat':'foreColor'), b.dataset.color)
+          })
+          if (!n) title.focus()
+          requestAnimationFrame(drawCaret)
+        }
+        async function settings() {
+          p.innerHTML =
+            top('Settings') +
+            '<label>Appearance<select class="theme"><option>System</option><option>Light</option><option>Dark</option></select></label><label>Recent notes<select class="count">' +
+            [3, 4, 5, 6, 8, 10, 15]
+              .map((i) => '<option>' + i + '</option>')
+              .join('') +
+            '</select></label><label>Show timestamps<input type="checkbox" class="times"></label><label>Launch at login<input type="checkbox" class="login"></label><div class="notice"></div><hr>' +
+            btn('refresh', 'Refresh notes', 'reload') +
+            btn('x', 'Quit NotePeek', 'quit')
+          const login = q('.login'),
+            msg = q('.notice')
+          q('.theme').value = theme
+          q('.theme').onchange = (e) => {
+            theme = e.target.value
+            appearance()
+            store()
+          }
+          q('.times').checked = times
+          q('.times').onchange = (e) => {
+            times = e.target.checked
+            store()
+          }
+          q('.count').value = limit
+          q('.count').onchange = (e) => {
+            limit = +e.target.value
+            store()
+          }
+          login.disabled = true
+          try {
+            login.checked = await call('login')
+            login.disabled = false
+          } catch (e) {
+            msg.textContent = errorText(e)
+          }
+          login.onchange = async () => {
+            try {
+              login.checked = await call('login', { enabled: login.checked })
+            } catch (e) {
+              login.checked = !login.checked
+              msg.textContent = errorText(e)
+            }
+          }
+        }
+        function appearance() {
+          r.style.colorScheme =
+            theme === 'System' ? 'light dark' : theme.toLowerCase()
+        }
+        window.quitApp = async () => {
+          if (!window.flush || (await window.flush())) call('quit')
+        }
+        window.appear = async () => {
+          enter(p, 'translateY(-6px) scale(.99)', 210)
+          if (!loaded) {
+            prefs = await call('prefs')
+            ;({
+              times = true,
+              pinned = false,
+              limit = 5,
+              theme = 'System',
+            } = prefs)
+            appearance()
+            await refresh()
+          } else if (q('.find') && !q('input').value) refresh()
+        }
+        p.onclick = async (e) => {
+          const a = e.target.closest('button')?.dataset.act
+          if (!a) return
+          const seq = ++generation
+          if (a === 'home') {
+            if (window.flush && !(await window.flush())) return
+            if (seq !== generation) return
+            window.flush = null
+            document.onselectionchange = null
+            p.onpointerdown = null
+            home()
+            enter(p, 'translateX(-15px)', 200)
+          } else if (a === 'new') show()
+          else if (a === 'reload') refresh()
+          else if (a === 'quit') window.quitApp()
+          else if (a.startsWith('n')) openNote(notes[+a.slice(1)])
+          else if (a === 'folders') {
+            p.innerHTML =
+              top('Folders') + '<div class="loading">Loading folders…</div>'
+            try {
+              folders = await call('folders')
+              if (seq === generation)
+                p.innerHTML =
+                  top('Folders') +
+                  folders.map((f, i) => btn('folder', f.name, 'f' + i)).join('')
+            } catch (e) {
+              if (seq === generation) fail(e)
+            }
+          } else if (a.startsWith('f')) {
+            const folder = folders[+a.slice(1)],
+              ids = new Set(folder.ids)
+            p.innerHTML =
+              top(folder.name) + rows(notes.filter((n) => ids.has(n.id)))
+          } else if (a === 'all') call('open')
+          else if (a === 'settings') settings()
+        }
+        const reduce = matchMedia('(prefers-reduced-motion: reduce)')
+        const active = new Map()
+        function play(el, frames, duration = 240, finish) {
+          if (!el) return
+          active.get(el)?.cancel()
+          if (reduce.matches || !el.animate) {
+            finish?.()
+            return
+          }
+          const a = el.animate(frames, {
+            duration,
+            easing: 'cubic-bezier(.22,.8,.24,1)',
+          })
+          active.set(el, a)
+          a.onfinish = () => {
+            if (active.get(el) === a) {
+              active.delete(el)
+              finish?.()
+            }
+          }
+          a.oncancel = () => {
+            if (active.get(el) === a) active.delete(el)
+          }
+        }
+        reduce.onchange = () => {
+          if (reduce.matches) for (const a of active.values()) a.finish()
+        }
+        function enter(el, start, duration) {
+          play(
+            el,
+            [
+              { opacity: 0, transform: start },
+              { opacity: 1, transform: 'none' },
+            ],
+            duration,
+          )
+        }
+        let before
+        p.addEventListener(
+          'click',
+          (e) => {
+            const btn = e.target.closest('button')
+            before = {
+              first: p.firstElementChild,
+              h: p.offsetHeight,
+              y: q('.title')?.offsetTop,
+              action: btn?.dataset.act,
+              btn,
+            }
+          },
+          true,
+        )
+        p.addEventListener('click', () => {
+          if (!before) return
+          const { first, h, y, action, btn } = before
+          before = null
+          if (first !== p.firstElementChild) {
+            p.scrollTop = 0
+            active.get(p)?.cancel()
+            const next = p.offsetHeight
+            if (next !== h)
+              play(
+                p,
+                [
+                  { height: h + 'px', overflow: 'hidden' },
+                  { height: next + 'px', overflow: 'hidden' },
+                ],
+                260,
+              )
+            const start =
+              action === 'new'
+                ? 'translateY(9px) scale(.995)'
+                : action === 'home' || !action
+                  ? 'translateX(-10px)'
+                  : 'translateX(12px)'
+            for (const child of p.children)
+              if (!child.hidden) enter(child, start, 215)
+          } else if (btn?.matches('.pin,.undock')) {
+            if (pinned) enter(q('.dock'), 'translateY(-8px) scaleY(.65)', 205)
+            const delta = y - q('.title').offsetTop
+            for (const child of [
+              q('.title'),
+              q('.body'),
+              q('.body').nextElementSibling,
+              q('.fav').parentElement,
+            ])
+              play(
+                child,
+                [
+                  { transform: 'translateY(' + delta + 'px)' },
+                  { transform: 'none' },
+                ],
+                220,
+              )
+          } else if (btn?.matches('.aa') && !q('.palette').hidden)
+            enter(q('.palette'), 'translateY(-6px) scale(.91)', 190)
+          else if (btn?.matches('.fav'))
+            play(
+              btn,
+              [
+                { transform: 'scale(.88)' },
+                { transform: 'scale(1.16)' },
+                { transform: 'none' },
+              ],
+              220,
+            )
+          else if (btn?.matches('.del') && q('.confirm'))
+            enter(q('.confirm'), 'translateY(8px)', 170)
+        })
+        document.onkeydown = (e) => {
+          if (r.querySelector('dialog[open]')) return
+          if (e.metaKey && e.key === 'q') {
+            e.preventDefault()
+            window.quitApp()
+          }
+          if (r.querySelector('dialog[open]')) return
+          if (e.key === 'Escape') {
+            if (q('.palette:not([hidden])')) q('.close').click()
+            else call('close')
+          }
+          if (e.metaKey && e.key === 'n' && q('[data-act=new]')) {
+            e.preventDefault()
+            q('[data-act=new]').click()
+          }
+        }
+        window.addEventListener('unhandledrejection', (e) => {
+          const el = document.createElement('div')
+          el.className = 'notice'
+          el.textContent = errorText(e.reason)
+          p.prepend(el)
+        })
+      })()
+    </script>
+  </body>
+</html>
