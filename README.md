@@ -4,17 +4,19 @@
 
 Keep a checklist above your browser, take notes during a call, or open a favorite without switching windows. NotePeek edits your existing Apple Notes.
 
-![Editing Sunday hike, seeing the change in a simulated Apple Notes window, then floating and docking the note](docs/demo.gif)
+## 01 · Menu bar editing
+
+![Opening Sunday hike from the menu bar, editing the note and seeing the change in a simulated Apple Notes window](docs/demo.gif)
 
 *These demos use the NotePeek editor with fictional notes. The desktop, window movements and Apple Notes sync are simulated. Timing is illustrative. On one Mac the local write and readback took about 0.64 seconds after the 0.65-second autosave pause. iCloud delivery and screen redraw times vary.*
 
-## Floating notes
+## 02 · Floating notes
 
 Click the arrow beside a timestamp or right-click a note and choose **Float Note**. Drag the window by its Mac title bar. Resize it, pin it above other apps, collapse it, or pick a color. Click its yellow dock icon in the menu to return it. **Dock All** appears when multiple notes are floating. Window placement, color and pin settings are local to this Mac.
 
 ![Floating a note from the menu bar, dragging it by its title bar, and docking it from the menu](docs/floating.gif)
 
-## Formatting and pinning the toolbar
+## 03 · Formatting and pinning the toolbar
 
 Click **Aa** and choose **Pin toolbar** to keep formatting controls above the title. Select text to apply bold, italics, underline, or strikethrough. With the toolbar pinned, **Aa** still opens text size and color options. Click the crossed-out pin to hide the toolbar again.
 
